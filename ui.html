@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <style>
+    :root {
+      --bg-color: #2c2c2c;
+      --text-color: #f0f0f0;
+      --text-secondary: #c7c6c6;
+      --border-color: #434343;
+      --hover-bg: #3a3a3a;
+      --brand-color: #000000;
+      /* Black for minimalist look */
+      --brand-text: #FFFFFF;
+      --font-family: 'Inter', sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #2C2C2C;
+      /* Light gray playground */
+      color: var(--text-color);
+      font-family: var(--font-family);
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Intro Section */
+    .intro {
+      text-align: center;
+      padding: 24px 16px;
+    }
+
+    .intro h1 {
+      margin: 0 0 8px 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .intro p {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: 11px;
+    }
+
+    /* Table Structure */
+    .table-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0 16px 16px 16px;
+    }
+
+
+    ::-webkit-scrollbar {
+      background: var(--bg-color);
+      width: 8px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #9F9F9F;
+      border-radius: 32px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #7F7F7F;
+    }
+
+    .table-header {
+      display: grid;
+      grid-template-columns: 2fr 1fr 2fr;
+      /* Adjusted cols */
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border-color);
+      position: sticky;
+      top: 0;
+      background: var(--bg-color);
+      z-index: 10;
+    }
+
+    .col-header {
+      font-size: 10px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    #rows-container {
+      margin-top: 8px;
+    }
+
+    /* Toolbar / Footer */
+    .toolbar {
+      padding: 12px 16px;
+      display: flex;
+      justify-content: center;
+      /* Centered items */
+      align-items: center;
+      gap: 12px;
+    }
+
+    .toolbar-btn {
+      background: #888;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: 500;
+      font-size: 12px;
+    }
+
+    .toolbar-btn.primary {
+      background: #0C8CE9;
+    }
+
+    .toolbar-btn:disabled {
+      background: var(--border-color);
+      color: var(--text-secondary);
+      cursor: not-allowed;
+    }
+
+    /* Empty State */
+    .empty-state {
+      padding: 24px;
+      text-align: center;
+      color: var(--text-secondary);
+    }
+  </style>
+
+  <!-- Web Component Style -->
+  <style>
+    font-row,
+    style-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr 2fr;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border-color);
+      align-items: center;
+    }
+
+    .changed {
+      font-size: 10px;
+      color: #0C8CE9;
+      font-weight: 800;
+      display: inline-flex;
+    }
+
+    font-row:last-child,
+    style-row:last-child {
+      border-bottom: none;
+    }
+
+    .cell-name {
+      font-weight: 400;
+      display: inline;
+      color: #ffffff;
+      line-height: 1.4;
+    }
+
+    .collection-badge {
+      font-weight: 400;
+      color: var(--text-secondary);
+      font-size: 10px;
+    }
+
+    .cell-type {
+      color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+
+    /* Custom Select in Shadow or Light DOM? Light DOM for easier styling sharing */
+    .custom-select {
+      position: relative;
+      width: 100%;
+      line-height: 1.4;
+    }
+
+    .select-trigger {
+      padding: 6px 8px;
+      border: none;
+      border-radius: 4px;
+      background: #383838;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+    }
+
+    .select-trigger.disabled {
+      background: #1d1d1d;
+      color: var(--text-secondary);
+      pointer-events: none;
+      border-color: var(--border-color);
+    }
+
+    .select-dropdown {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      width: 100%;
+      max-height: 150px;
+      overflow-y: auto;
+      background: #1E1E1E;
+      border: 1px solid var(--border-color);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      z-index: 100;
+      display: none;
+      flex-direction: column;
+      border-radius: 5px;
+    }
+
+    .select-dropdown.visible {
+      display: flex;
+    }
+
+    .option {
+      padding: 6px 8px;
+      cursor: pointer;
+    }
+
+    .option:hover {
+      background: var(--hover-bg);
+    }
+
+    .option.selected {
+      background: #0C8CE9;
+      font-weight: 600;
+    }
+
+    .search-input {
+      padding: 6px;
+      border: none;
+      border-bottom: 1px solid var(--border-color);
+      outline: none;
+      width: 100%;
+      box-sizing: border-box;
+      color: var(--text-color);
+      background-color: #1E1E1E;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/fuzzysort@2.0.4/fuzzysort.min.js"></script>
+</head>
+
+<body>
+
+  <div class="intro">
+    <h1>Change Text Style Tool</h1>
+    <p>Change the text styles and text variables of selected layers</p>
+  </div>
+
+  <div class="table-container">
+    <div class="table-header">
+      <div class="col-header">Current</div>
+      <div class="col-header">Type</div>
+      <div class="col-header">Replace</div>
+    </div>
+    <div id="rows-container">
+      <div class="empty-state">Select a text layer to start.</div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <button id="replace-btn" class="toolbar-btn primary" disabled>Apply Changes</button>
+  </div>
+
+  <script>
+
+    // --- Helper: Create Select ---
+    function createSelect(options, currentId, placeholder, disabled, onChange) {
+      const container = document.createElement('div');
+      container.className = 'custom-select';
+
+      const trigger = document.createElement('div');
+      trigger.className = `select-trigger ${disabled ? 'disabled' : ''}`;
+
+      const selected = options.find(o => o.id === currentId);
+      trigger.innerHTML = `<span>${selected ? (selected.collectionName ? selected.collectionName + '/' + selected.name : selected.name) : placeholder}</span> <span>&#9662;</span>`;
+
+      if (disabled) {
+        container.appendChild(trigger);
+        return container;
+      }
+
+      const dropdown = document.createElement('div');
+      dropdown.className = 'select-dropdown';
+
+      const search = document.createElement('input');
+      search.className = 'search-input';
+      search.placeholder = 'Search...';
+
+      const list = document.createElement('div');
+
+      const renderOpts = (filter) => {
+        list.innerHTML = '';
+        const sorted = options.sort((a, b) => (a.collectionName || '').localeCompare(b.collectionName || '') || a.name.localeCompare(b.name));
+
+        let filtered;
+        if (filter) {
+          const optionsToSearch = options.map((option) => ({ ...option, displayText: option.collectionName ? `${option.collectionName}/${option.name}` : option.name }));
+          const results = fuzzysort.go(filter, optionsToSearch, {
+            keys: ['displayText'],
+            threshold: -1000 // Don't return bad results
+          });
+          filtered = results.map(res => res.obj);
+        } else {
+          filtered = sorted;
+        }
+
+        const clearOpt = document.createElement('div');
+        clearOpt.className = 'option';
+        clearOpt.style.fontStyle = 'italic';
+        clearOpt.textContent = 'None';
+        clearOpt.onclick = () => {
+          onChange(null);
+          close();
+        };
+        list.appendChild(clearOpt);
+
+        filtered.forEach(opt => {
+          const el = document.createElement('div');
+          el.className = `option ${opt.id === currentId ? 'selected' : ''}`;
+          el.textContent = opt.collectionName ? `${opt.collectionName}/${opt.name}` : opt.name;
+          el.onclick = () => {
+            onChange(opt.id);
+            close();
+          }
+          list.appendChild(el);
+        });
+      };
+
+      renderOpts('');
+      search.oninput = (e) => renderOpts(e.target.value);
+
+      dropdown.appendChild(search);
+      dropdown.appendChild(list);
+
+      let isOpen = false;
+      const close = () => {
+        isOpen = false;
+        dropdown.classList.remove('visible');
+        document.removeEventListener('click', outsideClick);
+      };
+
+      const open = () => {
+        if (isOpen) return;
+        isOpen = true;
+        dropdown.classList.add('visible');
+        search.focus();
+        document.querySelectorAll('.select-dropdown.visible').forEach(e => {
+          if (e !== dropdown) e.classList.remove('visible');
+        });
+        setTimeout(() => document.addEventListener('click', outsideClick), 0);
+      };
+
+      const outsideClick = (e) => {
+        if (!container.contains(e.target)) close();
+      };
+
+      trigger.onclick = () => isOpen ? close() : open();
+
+      container.appendChild(trigger);
+      container.appendChild(dropdown);
+      return container;
+    }
+
+    // --- Web Component: FontRow ---
+    class FontRow extends HTMLElement {
+      constructor() {
+        super();
+      }
+
+      connectedCallback() {
+        this.render();
+      }
+
+      set data(val) {
+        this._data = val;
+        this.render();
+      }
+
+      get data() {
+        return this._data;
+      }
+
+      render() {
+        if (!this._data) return;
+        this.innerHTML = '';
+
+        const { variable, mapping, onUpdate, availableVariables } = this._data;
+
+        const nameCell = document.createElement('div');
+        nameCell.className = 'cell-name';
+
+        let displayName = variable.name;
+        let prefix = "";
+        if (variable.collectionName) {
+          prefix = `<span class="collection-badge">${variable.collectionName}/</span>`;
+        }
+
+        const isSelectedNew = mapping && mapping !== variable.id && mapping !== 'none';
+
+        nameCell.innerHTML = `${prefix}${displayName}`;
+
+        if (isSelectedNew) {
+          nameCell.innerHTML += ` <span class="changed">changed</span>`;
+        }
+
+        this.appendChild(nameCell);
+
+        const typeCell = document.createElement('div');
+        typeCell.className = 'cell-type';
+        typeCell.textContent = variable.resolvedType;
+        this.appendChild(typeCell);
+
+        const compatible = availableVariables.filter(v => v.resolvedType === variable.resolvedType);
+
+        const replaceCell = document.createElement('div');
+        // Logic: if resolvedType is STRING -> Replace Font allowed. if FLOAT -> Replace Weight allowed.
+        if (variable.resolvedType === 'STRING') {
+          replaceCell.appendChild(createSelect(compatible, mapping, "Select String Variable", false, (id) => onUpdate(variable.id, id)));
+        } else if (variable.resolvedType === 'FLOAT') {
+          replaceCell.appendChild(createSelect(compatible, mapping, "Select Number Variable", false, (id) => onUpdate(variable.id, id)));
+        }
+        this.appendChild(replaceCell);
+      }
+    }
+    customElements.define('font-row', FontRow);
+
+    // --- Web Component: StyleRow ---
+    class StyleRow extends HTMLElement {
+      constructor() { super(); }
+      connectedCallback() { this.render(); }
+      set data(val) { this._data = val; this.render(); }
+      get data() { return this._data; }
+
+      render() {
+        if (!this._data) return;
+        this.innerHTML = '';
+        const { style, mapping, onUpdate, availableStyles } = this._data;
+
+        const nameCell = document.createElement('div');
+        nameCell.className = 'cell-name';
+        nameCell.innerHTML = `${style.name}`;
+        this.appendChild(nameCell);
+
+        const typeCell = document.createElement('div');
+        typeCell.className = 'cell-type';
+        typeCell.textContent = 'Text Style';
+        this.appendChild(typeCell);
+
+        const replaceCell = document.createElement('div');
+        replaceCell.appendChild(createSelect(availableStyles, mapping, "Select Style", false, (id) => onUpdate(style.id, id)));
+        this.appendChild(replaceCell);
+      }
+    }
+    customElements.define('style-row', StyleRow);
+
+    // --- Main Logic ---
+    let state = {
+      selectionStyles: [],
+      selectionVariables: [],
+      availableStyles: [],
+      availableVariables: [],
+      styleMapping: {},
+      variableMapping: {}
+    };
+
+    window.onmessage = (event) => {
+      const msg = event.data.pluginMessage;
+      if (msg.type === 'update-data' || msg.type === 'selection-change') {
+        if (msg.availableStyles) state.availableStyles = msg.availableStyles;
+        if (msg.availableVariables) state.availableVariables = msg.availableVariables;
+        if (msg.selectionStyles) state.selectionStyles = msg.selectionStyles;
+        if (msg.selectionVariables) state.selectionVariables = msg.selectionVariables;
+
+        // Reset mappings
+        state.styleMapping = {}
+        state.variableMapping = {}
+        renderApp();
+      }
+    };
+
+    function renderApp() {
+      const container = document.getElementById('rows-container');
+      const btn = document.getElementById('replace-btn');
+      container.innerHTML = '';
+
+      const allItems = [...state.selectionStyles, ...state.selectionVariables];
+
+      if (allItems.length === 0) {
+        container.innerHTML = '<div class="empty-state">No text styles or bound variables found in selection.</div>';
+        btn.disabled = true;
+        return;
+      }
+      btn.disabled = false;
+
+      // Render Variables
+      state.selectionVariables.forEach(v => {
+        const row = document.createElement('font-row');
+        row.data = {
+          variable: v,
+          mapping: state.variableMapping[v.id],
+          availableVariables: state.availableVariables,
+          onUpdate: (varId, newId) => {
+            if (newId) state.variableMapping[varId] = newId;
+            else delete state.variableMapping[varId];
+            renderApp();
+          }
+        };
+        container.appendChild(row);
+      });
+
+      // Render Styles
+      state.selectionStyles.forEach(s => {
+        const row = document.createElement('style-row');
+        row.data = {
+          style: s,
+          mapping: state.styleMapping[s.id],
+          availableStyles: state.availableStyles,
+          onUpdate: (styleId, newId) => {
+            if (newId) state.styleMapping[styleId] = newId;
+            else delete state.styleMapping[styleId];
+            renderApp();
+          }
+        };
+        container.appendChild(row);
+      });
+    }
+
+    document.getElementById('replace-btn').onclick = () => {
+      parent.postMessage({
+        pluginMessage: {
+          type: 'replace-all',
+          styleMapping: state.styleMapping,
+          variableMapping: state.variableMapping
+        }
+      }, '*');
+    };
+  </script>
+</body>
+
+</html>

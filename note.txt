@@ -1,0 +1,1 @@
+- Add feature auto sync with similar text styles, variables by most same name + collection name and different current style, variable
