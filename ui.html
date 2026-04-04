@@ -10,8 +10,8 @@
       --border-color: #434343;
       --hover-bg: #3a3a3a;
       --brand-color: #000000;
-      /* Black for minimalist look */
       --brand-text: #FFFFFF;
+      --primary-action-color: #0C8CE9;
       --font-family: 'Inter', sans-serif;
     }
 
@@ -19,7 +19,6 @@
       margin: 0;
       padding: 0;
       background-color: #2C2C2C;
-      /* Light gray playground */
       color: var(--text-color);
       font-family: var(--font-family);
       font-size: 11px;
@@ -54,7 +53,6 @@
       padding: 0 16px 16px 16px;
     }
 
-
     ::-webkit-scrollbar {
       background: var(--bg-color);
       width: 8px;
@@ -72,7 +70,6 @@
     .table-header {
       display: grid;
       grid-template-columns: 2fr 1fr 2fr;
-      /* Adjusted cols */
       gap: 12px;
       padding: 12px 0;
       border-bottom: 1px solid var(--border-color);
@@ -97,7 +94,6 @@
       padding: 12px 16px;
       display: flex;
       justify-content: center;
-      /* Centered items */
       align-items: center;
       gap: 12px;
     }
@@ -114,7 +110,7 @@
     }
 
     .toolbar-btn.primary {
-      background: #0C8CE9;
+      background: var(--primary-action-color);
     }
 
     .toolbar-btn:disabled {
@@ -131,9 +127,9 @@
     }
   </style>
 
-  <!-- Web Component Style -->
+  <!-- Web Component Styles -->
   <style>
-    font-row,
+    variable-row,
     style-row {
       display: grid;
       grid-template-columns: 2fr 1fr 2fr;
@@ -143,14 +139,14 @@
       align-items: center;
     }
 
-    .changed {
+    .changed-indicator {
       font-size: 10px;
-      color: #0C8CE9;
+      color: var(--primary-action-color);
       font-weight: 800;
       display: inline-flex;
     }
 
-    font-row:last-child,
+    variable-row:last-child,
     style-row:last-child {
       border-bottom: none;
     }
@@ -173,14 +169,15 @@
       text-transform: uppercase;
     }
 
-    /* Custom Select in Shadow or Light DOM? Light DOM for easier styling sharing */
-    .custom-select {
+    /* Searchable Select Component Styles */
+    searchable-select {
+      display: block;
       position: relative;
       width: 100%;
       line-height: 1.4;
     }
 
-    .select-trigger {
+    searchable-select .select-trigger {
       padding: 6px 8px;
       border: none;
       border-radius: 4px;
@@ -192,14 +189,14 @@
       font-size: 11px;
     }
 
-    .select-trigger.disabled {
+    searchable-select .select-trigger.disabled {
       background: #1d1d1d;
       color: var(--text-secondary);
       pointer-events: none;
       border-color: var(--border-color);
     }
 
-    .select-dropdown {
+    searchable-select .select-dropdown {
       position: absolute;
       top: 100%;
       left: 0;
@@ -215,25 +212,25 @@
       border-radius: 5px;
     }
 
-    .select-dropdown.visible {
+    searchable-select .select-dropdown.visible {
       display: flex;
     }
 
-    .option {
+    searchable-select .option {
       padding: 6px 8px;
       cursor: pointer;
     }
 
-    .option:hover {
+    searchable-select .option:hover {
       background: var(--hover-bg);
     }
 
-    .option.selected {
-      background: #0C8CE9;
+    searchable-select .option.selected {
+      background: var(--primary-action-color);
       font-weight: 600;
     }
 
-    .search-input {
+    searchable-select .search-input {
       padding: 6px;
       border: none;
       border-bottom: 1px solid var(--border-color);
@@ -270,275 +267,592 @@
   </div>
 
   <script>
-
-    // --- Helper: Create Select ---
-    function createSelect(options, currentId, placeholder, disabled, onChange) {
-      const container = document.createElement('div');
-      container.className = 'custom-select';
-
-      const trigger = document.createElement('div');
-      trigger.className = `select-trigger ${disabled ? 'disabled' : ''}`;
-
-      const selected = options.find(o => o.id === currentId);
-      trigger.innerHTML = `<span>${selected ? (selected.collectionName ? selected.collectionName + '/' + selected.name : selected.name) : placeholder}</span> <span>&#9662;</span>`;
-
-      if (disabled) {
-        container.appendChild(trigger);
-        return container;
-      }
-
-      const dropdown = document.createElement('div');
-      dropdown.className = 'select-dropdown';
-
-      const search = document.createElement('input');
-      search.className = 'search-input';
-      search.placeholder = 'Search...';
-
-      const list = document.createElement('div');
-
-      const renderOpts = (filter) => {
-        list.innerHTML = '';
-        const sorted = options.sort((a, b) => (a.collectionName || '').localeCompare(b.collectionName || '') || a.name.localeCompare(b.name));
-
-        let filtered;
-        if (filter) {
-          const optionsToSearch = options.map((option) => ({ ...option, displayText: option.collectionName ? `${option.collectionName}/${option.name}` : option.name }));
-          const results = fuzzysort.go(filter, optionsToSearch, {
-            keys: ['displayText'],
-            threshold: -1000 // Don't return bad results
-          });
-          filtered = results.map(res => res.obj);
-        } else {
-          filtered = sorted;
-        }
-
-        const clearOpt = document.createElement('div');
-        clearOpt.className = 'option';
-        clearOpt.style.fontStyle = 'italic';
-        clearOpt.textContent = 'None';
-        clearOpt.onclick = () => {
-          onChange(null);
-          close();
-        };
-        list.appendChild(clearOpt);
-
-        filtered.forEach(opt => {
-          const el = document.createElement('div');
-          el.className = `option ${opt.id === currentId ? 'selected' : ''}`;
-          el.textContent = opt.collectionName ? `${opt.collectionName}/${opt.name}` : opt.name;
-          el.onclick = () => {
-            onChange(opt.id);
-            close();
-          }
-          list.appendChild(el);
-        });
-      };
-
-      renderOpts('');
-      search.oninput = (e) => renderOpts(e.target.value);
-
-      dropdown.appendChild(search);
-      dropdown.appendChild(list);
-
-      let isOpen = false;
-      const close = () => {
-        isOpen = false;
-        dropdown.classList.remove('visible');
-        document.removeEventListener('click', outsideClick);
-      };
-
-      const open = () => {
-        if (isOpen) return;
-        isOpen = true;
-        dropdown.classList.add('visible');
-        search.focus();
-        document.querySelectorAll('.select-dropdown.visible').forEach(e => {
-          if (e !== dropdown) e.classList.remove('visible');
-        });
-        setTimeout(() => document.addEventListener('click', outsideClick), 0);
-      };
-
-      const outsideClick = (e) => {
-        if (!container.contains(e.target)) close();
-      };
-
-      trigger.onclick = () => isOpen ? close() : open();
-
-      container.appendChild(trigger);
-      container.appendChild(dropdown);
-      return container;
-    }
-
-    // --- Web Component: FontRow ---
-    class FontRow extends HTMLElement {
+    /**
+     * Web Component for a searchable dropdown select.
+     * Provides fuzzy search functionality for filtering options.
+     * 
+     * @fires change - Dispatched when the selected value changes
+     * 
+     * @example
+     * const select = document.createElement('searchable-select');
+     * select.options = [{ id: '1', name: 'Option 1' }];
+     * select.selectedId = '1';
+     * select.placeholder = 'Select an option';
+     * select.addEventListener('change', (e) => console.log(e.detail.selectedId));
+     */
+    class SearchableSelect extends HTMLElement {
       constructor() {
         super();
+        this._options = [];
+        this._selectedId = null;
+        this._placeholder = 'Select...';
+        this._isDisabled = false;
+        this._isDropdownOpen = false;
+        this._dropdownContainer = null;
+        this._handleOutsideClick = this._handleOutsideClick.bind(this);
+      }
+
+      // --- Observed Attributes for HTML attribute support ---
+      static get observedAttributes() {
+        return ['placeholder', 'disabled'];
+      }
+
+      attributeChangedCallback(attributeName, oldValue, newValue) {
+        if (attributeName === 'placeholder') {
+          this._placeholder = newValue || 'Select...';
+          this._updateTriggerDisplay();
+        }
+        if (attributeName === 'disabled') {
+          this._isDisabled = newValue !== null;
+          this._updateDisabledState();
+        }
+      }
+
+      // --- Property Setters/Getters ---
+      set options(optionsList) {
+        this._options = optionsList || [];
+        this._renderOptions();
+      }
+
+      get options() {
+        return this._options;
+      }
+
+      set selectedId(id) {
+        this._selectedId = id;
+        this._updateTriggerDisplay();
+        this._updateSelectedOption();
+      }
+
+      get selectedId() {
+        return this._selectedId;
+      }
+
+      set placeholder(text) {
+        this._placeholder = text || 'Select...';
+        this._updateTriggerDisplay();
+      }
+
+      get placeholder() {
+        return this._placeholder;
+      }
+
+      set disabled(isDisabled) {
+        this._isDisabled = isDisabled;
+        this._updateDisabledState();
+      }
+
+      get disabled() {
+        return this._isDisabled;
       }
 
       connectedCallback() {
-        this.render();
+        this._render();
       }
 
-      set data(val) {
-        this._data = val;
-        this.render();
+      disconnectedCallback() {
+        // Clean up event listener when component is removed
+        document.removeEventListener('click', this._handleOutsideClick);
+      }
+
+      /**
+       * Formats an option for display, including collection name if present.
+       * @param {Object} option - The option object with id, name, and optional collectionName
+       * @returns {string} Formatted display text
+       */
+      _formatOptionDisplayText(option) {
+        if (!option) return '';
+        return option.collectionName
+          ? `${option.collectionName}/${option.name}`
+          : option.name;
+      }
+
+      /**
+       * Updates the trigger button text based on current selection.
+       */
+      _updateTriggerDisplay() {
+        const triggerSpan = this.querySelector('.trigger-text');
+        if (!triggerSpan) return;
+
+        const selectedOption = this._options.find(option => option.id === this._selectedId);
+        triggerSpan.textContent = selectedOption
+          ? this._formatOptionDisplayText(selectedOption)
+          : this._placeholder;
+      }
+
+      /**
+       * Updates the visual selected state of options in the dropdown.
+       */
+      _updateSelectedOption() {
+        const optionElements = this.querySelectorAll('.option[data-id]');
+        optionElements.forEach(optionElement => {
+          const isSelected = optionElement.dataset.id === this._selectedId;
+          optionElement.classList.toggle('selected', isSelected);
+        });
+      }
+
+      /**
+       * Updates the disabled state of the trigger button.
+       */
+      _updateDisabledState() {
+        const triggerButton = this.querySelector('.select-trigger');
+        if (triggerButton) {
+          triggerButton.classList.toggle('disabled', this._isDisabled);
+        }
+      }
+
+      /**
+       * Renders the complete component structure.
+       */
+      _render() {
+        this.innerHTML = '';
+
+        // Create trigger button
+        const triggerButton = document.createElement('div');
+        triggerButton.className = `select-trigger ${this._isDisabled ? 'disabled' : ''}`;
+
+        const triggerText = document.createElement('span');
+        triggerText.className = 'trigger-text';
+        triggerText.textContent = this._placeholder;
+
+        const triggerArrow = document.createElement('span');
+        triggerArrow.innerHTML = '&#9662;';
+
+        triggerButton.appendChild(triggerText);
+        triggerButton.appendChild(triggerArrow);
+
+        if (!this._isDisabled) {
+          triggerButton.onclick = () => this._toggleDropdown();
+        }
+
+        this.appendChild(triggerButton);
+
+        // Create dropdown container (only if not disabled)
+        if (!this._isDisabled) {
+          this._dropdownContainer = document.createElement('div');
+          this._dropdownContainer.className = 'select-dropdown';
+
+          // Create search input
+          const searchInput = document.createElement('input');
+          searchInput.className = 'search-input';
+          searchInput.placeholder = 'Search...';
+          searchInput.oninput = (event) => this._renderOptions(event.target.value);
+
+          // Create options list container
+          const optionsList = document.createElement('div');
+          optionsList.className = 'options-list';
+
+          this._dropdownContainer.appendChild(searchInput);
+          this._dropdownContainer.appendChild(optionsList);
+          this.appendChild(this._dropdownContainer);
+
+          this._renderOptions();
+        }
+
+        this._updateTriggerDisplay();
+      }
+
+      /**
+       * Renders the list of options, filtered by search query.
+       * Uses fuzzy search for better matching experience.
+       * @param {string} searchQuery - The search filter text
+       */
+      _renderOptions(searchQuery = '') {
+        const optionsList = this.querySelector('.options-list');
+        if (!optionsList) return;
+
+        optionsList.innerHTML = '';
+
+        // Sort options alphabetically by collection name, then by name
+        const sortedOptions = [...this._options].sort((optionA, optionB) =>
+          (optionA.collectionName || '').localeCompare(optionB.collectionName || '') ||
+          optionA.name.localeCompare(optionB.name)
+        );
+
+        let filteredOptions;
+        if (searchQuery) {
+          // Use fuzzysort for fuzzy search on display text
+          const searchableOptions = this._options.map(option => ({
+            ...option,
+            displayText: this._formatOptionDisplayText(option)
+          }));
+
+          const searchResults = fuzzysort.go(searchQuery, searchableOptions, {
+            keys: ['displayText'],
+            threshold: -1000 // Filter out very poor matches
+          });
+
+          filteredOptions = searchResults.map(result => result.obj);
+        } else {
+          filteredOptions = sortedOptions;
+        }
+
+        // Add "None" option to allow clearing selection
+        const clearOption = document.createElement('div');
+        clearOption.className = 'option';
+        clearOption.style.fontStyle = 'italic';
+        clearOption.textContent = 'None';
+        clearOption.onclick = () => this._selectOption(null);
+        optionsList.appendChild(clearOption);
+
+        // Render filtered options
+        filteredOptions.forEach(option => {
+          const optionElement = document.createElement('div');
+          optionElement.className = `option ${option.id === this._selectedId ? 'selected' : ''}`;
+          optionElement.dataset.id = option.id;
+          optionElement.textContent = this._formatOptionDisplayText(option);
+          optionElement.onclick = () => this._selectOption(option.id);
+          optionsList.appendChild(optionElement);
+        });
+      }
+
+      /**
+       * Handles option selection and dispatches change event.
+       * @param {string|null} optionId - The selected option's ID, or null to clear
+       */
+      _selectOption(optionId) {
+        this._selectedId = optionId;
+        this._updateTriggerDisplay();
+        this._closeDropdown();
+
+        // Dispatch custom change event with selected ID
+        this.dispatchEvent(new CustomEvent('change', {
+          detail: { selectedId: optionId },
+          bubbles: true
+        }));
+      }
+
+      /**
+       * Toggles the dropdown open/closed state.
+       */
+      _toggleDropdown() {
+        if (this._isDropdownOpen) {
+          this._closeDropdown();
+        } else {
+          this._openDropdown();
+        }
+      }
+
+      /**
+       * Opens the dropdown and sets up outside click listener.
+       */
+      _openDropdown() {
+        if (this._isDropdownOpen || !this._dropdownContainer) return;
+
+        this._isDropdownOpen = true;
+        this._dropdownContainer.classList.add('visible');
+
+        // Focus search input
+        const searchInput = this._dropdownContainer.querySelector('.search-input');
+        if (searchInput) {
+          searchInput.focus();
+          searchInput.value = '';
+          this._renderOptions();
+        }
+
+        // Close other open dropdowns
+        document.querySelectorAll('searchable-select .select-dropdown.visible').forEach(dropdown => {
+          if (dropdown !== this._dropdownContainer) {
+            dropdown.classList.remove('visible');
+          }
+        });
+
+        // Delay adding outside click listener to prevent immediate close
+        setTimeout(() => document.addEventListener('click', this._handleOutsideClick), 0);
+      }
+
+      /**
+       * Closes the dropdown and removes outside click listener.
+       */
+      _closeDropdown() {
+        if (!this._isDropdownOpen || !this._dropdownContainer) return;
+
+        this._isDropdownOpen = false;
+        this._dropdownContainer.classList.remove('visible');
+        document.removeEventListener('click', this._handleOutsideClick);
+      }
+
+      /**
+       * Handles clicks outside the component to close dropdown.
+       * @param {Event} event - The click event
+       */
+      _handleOutsideClick(event) {
+        const isClickInsideComponent = this.contains(event.target);
+        if (!isClickInsideComponent) {
+          this._closeDropdown();
+        }
+      }
+    }
+
+    customElements.define('searchable-select', SearchableSelect);
+
+    /**
+     * Web Component for displaying a variable row in the replacement table.
+     * Shows variable name, type, and a dropdown to select replacement.
+     */
+    class VariableRow extends HTMLElement {
+      constructor() {
+        super();
+        this._rowData = null;
+      }
+
+      connectedCallback() {
+        this._render();
+      }
+
+      set data(rowData) {
+        this._rowData = rowData;
+        this._render();
       }
 
       get data() {
-        return this._data;
+        return this._rowData;
       }
 
-      render() {
-        if (!this._data) return;
+      _render() {
+        if (!this._rowData) return;
         this.innerHTML = '';
 
-        const { variable, mapping, onUpdate, availableVariables } = this._data;
+        const { variable, mappedTargetId, onMappingUpdate, availableVariables } = this._rowData;
 
+        // Create name cell with optional collection prefix
         const nameCell = document.createElement('div');
         nameCell.className = 'cell-name';
 
-        let displayName = variable.name;
-        let prefix = "";
+        let nameHtml = '';
         if (variable.collectionName) {
-          prefix = `<span class="collection-badge">${variable.collectionName}/</span>`;
+          nameHtml = `<span class="collection-badge">${variable.collectionName}/</span>`;
+        }
+        nameHtml += variable.name;
+
+        // Show "changed" indicator if a different variable is selected
+        const hasNewSelection = mappedTargetId && mappedTargetId !== variable.id && mappedTargetId !== 'none';
+        if (hasNewSelection) {
+          nameHtml += ` <span class="changed-indicator">changed</span>`;
         }
 
-        const isSelectedNew = mapping && mapping !== variable.id && mapping !== 'none';
-
-        nameCell.innerHTML = `${prefix}${displayName}`;
-
-        if (isSelectedNew) {
-          nameCell.innerHTML += ` <span class="changed">changed</span>`;
-        }
-
+        nameCell.innerHTML = nameHtml;
         this.appendChild(nameCell);
 
+        // Create type cell
         const typeCell = document.createElement('div');
         typeCell.className = 'cell-type';
         typeCell.textContent = variable.resolvedType;
         this.appendChild(typeCell);
 
-        const compatible = availableVariables.filter(v => v.resolvedType === variable.resolvedType);
+        // Create replacement dropdown - only show compatible variable types
+        const compatibleVariables = availableVariables.filter(
+          availableVar => availableVar.resolvedType === variable.resolvedType
+        );
 
         const replaceCell = document.createElement('div');
-        // Logic: if resolvedType is STRING -> Replace Font allowed. if FLOAT -> Replace Weight allowed.
-        if (variable.resolvedType === 'STRING') {
-          replaceCell.appendChild(createSelect(compatible, mapping, "Select String Variable", false, (id) => onUpdate(variable.id, id)));
-        } else if (variable.resolvedType === 'FLOAT') {
-          replaceCell.appendChild(createSelect(compatible, mapping, "Select Number Variable", false, (id) => onUpdate(variable.id, id)));
-        }
+        const placeholderText = variable.resolvedType === 'STRING'
+          ? 'Select String Variable'
+          : 'Select Number Variable';
+
+        // Create SearchableSelect component
+        const selectComponent = document.createElement('searchable-select');
+        selectComponent.options = compatibleVariables;
+        selectComponent.selectedId = mappedTargetId;
+        selectComponent.placeholder = placeholderText;
+        selectComponent.addEventListener('change', (event) => {
+          // Skip event if no detail is provided
+          if (!event.detail) return;
+          onMappingUpdate(variable.id, event.detail.selectedId);
+        });
+
+        replaceCell.appendChild(selectComponent);
         this.appendChild(replaceCell);
       }
     }
-    customElements.define('font-row', FontRow);
 
-    // --- Web Component: StyleRow ---
-    class StyleRow extends HTMLElement {
-      constructor() { super(); }
-      connectedCallback() { this.render(); }
-      set data(val) { this._data = val; this.render(); }
-      get data() { return this._data; }
+    customElements.define('variable-row', VariableRow);
 
-      render() {
-        if (!this._data) return;
+    /**
+     * Web Component for displaying a text style row in the replacement table.
+     * Shows style name, type label, and a dropdown to select replacement.
+     */
+    class TextStyleRow extends HTMLElement {
+      constructor() {
+        super();
+        this._rowData = null;
+      }
+
+      connectedCallback() {
+        this._render();
+      }
+
+      set data(rowData) {
+        this._rowData = rowData;
+        this._render();
+      }
+
+      get data() {
+        return this._rowData;
+      }
+
+      _render() {
+        if (!this._rowData) return;
         this.innerHTML = '';
-        const { style, mapping, onUpdate, availableStyles } = this._data;
 
+        const { style, mappedTargetId, onMappingUpdate, availableStyles } = this._rowData;
+
+
+        // Create name cell
         const nameCell = document.createElement('div');
         nameCell.className = 'cell-name';
-        nameCell.innerHTML = `${style.name}`;
+        nameCell.innerHTML = style.name;
+
+        // Create "changed" indicator if a different style is selected
+        const hasNewSelection = mappedTargetId && mappedTargetId !== style.id && mappedTargetId !== 'none';
+        if (hasNewSelection) {
+          nameCell.innerHTML += ` <span class="changed-indicator">changed</span>`;
+        }
+
         this.appendChild(nameCell);
 
+        // Create type cell
         const typeCell = document.createElement('div');
         typeCell.className = 'cell-type';
         typeCell.textContent = 'Text Style';
         this.appendChild(typeCell);
 
+        // Create replacement dropdown
         const replaceCell = document.createElement('div');
-        replaceCell.appendChild(createSelect(availableStyles, mapping, "Select Style", false, (id) => onUpdate(style.id, id)));
+
+        // Create SearchableSelect component
+        const selectComponent = document.createElement('searchable-select');
+        selectComponent.options = availableStyles;
+        selectComponent.selectedId = mappedTargetId;
+        selectComponent.placeholder = 'Select Style';
+        selectComponent.addEventListener('change', (event) => {
+          // Skip event if no detail is provided
+          if (!event.detail) return;
+          onMappingUpdate(style.id, event.detail.selectedId);
+        });
+
+        replaceCell.appendChild(selectComponent);
         this.appendChild(replaceCell);
       }
     }
-    customElements.define('style-row', StyleRow);
 
-    // --- Main Logic ---
-    let state = {
-      selectionStyles: [],
-      selectionVariables: [],
-      availableStyles: [],
-      availableVariables: [],
-      styleMapping: {},
-      variableMapping: {}
+    customElements.define('style-row', TextStyleRow);
+
+    // --- Application State ---
+    const applicationState = {
+      selectionStyles: [],      // Text styles found in current selection
+      selectionVariables: [],   // Variables found in current selection
+      availableStyles: [],      // All local text styles available for replacement
+      availableVariables: [],   // All local variables available for replacement
+      styleMappings: {},        // User-defined style replacements (sourceId -> targetId)
+      variableMappings: {}      // User-defined variable replacements (sourceId -> targetId)
     };
 
+    /**
+     * Handles messages from the Figma plugin.
+     * Updates application state and re-renders the UI.
+     */
     window.onmessage = (event) => {
-      const msg = event.data.pluginMessage;
-      if (msg.type === 'update-data' || msg.type === 'selection-change') {
-        if (msg.availableStyles) state.availableStyles = msg.availableStyles;
-        if (msg.availableVariables) state.availableVariables = msg.availableVariables;
-        if (msg.selectionStyles) state.selectionStyles = msg.selectionStyles;
-        if (msg.selectionVariables) state.selectionVariables = msg.selectionVariables;
+      const pluginMessage = event.data.pluginMessage;
+      const isDataUpdate = pluginMessage.type === 'update-data' || pluginMessage.type === 'selection-change';
 
-        // Reset mappings
-        state.styleMapping = {}
-        state.variableMapping = {}
-        renderApp();
+      if (isDataUpdate) {
+        // Update available options if provided
+        if (pluginMessage.availableStyles) {
+          applicationState.availableStyles = pluginMessage.availableStyles;
+        }
+        if (pluginMessage.availableVariables) {
+          applicationState.availableVariables = pluginMessage.availableVariables;
+        }
+
+        // Update selection data if provided
+        if (pluginMessage.selectionStyles) {
+          applicationState.selectionStyles = pluginMessage.selectionStyles;
+        }
+        if (pluginMessage.selectionVariables) {
+          applicationState.selectionVariables = pluginMessage.selectionVariables;
+        }
+
+        // Reset mappings when selection changes
+        applicationState.styleMappings = {};
+        applicationState.variableMappings = {};
+
+        renderApplication();
       }
     };
 
-    function renderApp() {
-      const container = document.getElementById('rows-container');
-      const btn = document.getElementById('replace-btn');
-      container.innerHTML = '';
+    /**
+     * Renders the main application UI based on current state.
+     * Shows either the empty state or the replacement rows.
+     */
+    function renderApplication() {
+      const rowsContainer = document.getElementById('rows-container');
+      const applyButton = document.getElementById('replace-btn');
+      rowsContainer.innerHTML = '';
 
-      const allItems = [...state.selectionStyles, ...state.selectionVariables];
+      const allSelectionItems = [
+        ...applicationState.selectionStyles,
+        ...applicationState.selectionVariables
+      ];
 
-      if (allItems.length === 0) {
-        container.innerHTML = '<div class="empty-state">No text styles or bound variables found in selection.</div>';
-        btn.disabled = true;
+      const hasNoItems = allSelectionItems.length === 0;
+
+      if (hasNoItems) {
+        rowsContainer.innerHTML = '<div class="empty-state">No text styles or bound variables found in selection.</div>';
+        applyButton.disabled = true;
         return;
       }
-      btn.disabled = false;
 
-      // Render Variables
-      state.selectionVariables.forEach(v => {
-        const row = document.createElement('font-row');
-        row.data = {
-          variable: v,
-          mapping: state.variableMapping[v.id],
-          availableVariables: state.availableVariables,
-          onUpdate: (varId, newId) => {
-            if (newId) state.variableMapping[varId] = newId;
-            else delete state.variableMapping[varId];
-            renderApp();
+      applyButton.disabled = false;
+
+      // Render variable rows
+      applicationState.selectionVariables.forEach(variable => {
+        const variableRowElement = document.createElement('variable-row');
+        variableRowElement.data = {
+          variable: variable,
+          mappedTargetId: applicationState.variableMappings[variable.id],
+          availableVariables: applicationState.availableVariables,
+          onMappingUpdate: (sourceVariableId, targetVariableId) => {
+            if (targetVariableId) {
+              applicationState.variableMappings[sourceVariableId] = targetVariableId;
+            } else {
+              delete applicationState.variableMappings[sourceVariableId];
+            }
+            renderApplication();
           }
         };
-        container.appendChild(row);
+        rowsContainer.appendChild(variableRowElement);
       });
 
-      // Render Styles
-      state.selectionStyles.forEach(s => {
-        const row = document.createElement('style-row');
-        row.data = {
-          style: s,
-          mapping: state.styleMapping[s.id],
-          availableStyles: state.availableStyles,
-          onUpdate: (styleId, newId) => {
-            if (newId) state.styleMapping[styleId] = newId;
-            else delete state.styleMapping[styleId];
-            renderApp();
+      // Render style rows
+      applicationState.selectionStyles.forEach(style => {
+        const styleRowElement = document.createElement('style-row');
+        styleRowElement.data = {
+          style: style,
+          mappedTargetId: applicationState.styleMappings[style.id],
+          availableStyles: applicationState.availableStyles,
+          onMappingUpdate: (sourceStyleId, targetStyleId) => {
+            if (targetStyleId) {
+              applicationState.styleMappings[sourceStyleId] = targetStyleId;
+            } else {
+              delete applicationState.styleMappings[sourceStyleId];
+            }
+            renderApplication();
           }
         };
-        container.appendChild(row);
+        rowsContainer.appendChild(styleRowElement);
       });
     }
 
+    /**
+     * Sends the replacement request to the Figma plugin.
+     */
     document.getElementById('replace-btn').onclick = () => {
       parent.postMessage({
         pluginMessage: {
           type: 'replace-all',
-          styleMapping: state.styleMapping,
-          variableMapping: state.variableMapping
+          styleMapping: applicationState.styleMappings,
+          variableMapping: applicationState.variableMappings
         }
       }, '*');
     };
